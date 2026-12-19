@@ -609,7 +609,7 @@ export default function App() {
       </div>
 
       <footer className="site-footer">
-        <p>Otaku Undercover — crée un salon et joue en ligne avec tes amis.</p>
+        <p>OTAKUGVME — crée un salon et joue en ligne avec tes amis.</p>
         <nav className="footer-links">
           <a href="/regles.html">Règles du jeu</a>
           <a href="/a-propos.html">À propos</a>

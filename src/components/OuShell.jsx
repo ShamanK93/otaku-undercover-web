@@ -116,9 +116,9 @@ export default function OuShell({ active = 'home', onHome, children }) {
         <a className="ou-logo" href="/" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : undefined}>
           <div className="ou-logo-text">
             <span className="ou-logo-otaku">OTAKU</span>
-            <span className="ou-logo-under">UNDERCOVER</span>
+            <span className="ou-logo-under">GVME</span>
           </div>
-          <span className="ou-logo-kanji" aria-hidden="true">オタク裏切り者</span>
+          <span className="ou-logo-kanji" aria-hidden="true">オタクゲーム</span>
         </a>
 
         <nav className="ou-nav">

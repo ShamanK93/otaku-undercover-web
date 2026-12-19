@@ -1,4 +1,4 @@
-/* Thème Otaku Undercover (DA MyDesign) — partagé par l'app React et les pages statiques. */
+/* Thème OTAKUGVME (DA MyDesign) — partagé par l'app React et les pages statiques. */
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&family=Permanent+Marker&family=Noto+Serif+JP:wght@700;900&display=swap');
 
 /* ---------- Mise en page : sidebar manga + fond d'écran ---------- */
@@ -666,18 +666,40 @@ a.ou-nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
 
 @media (max-width: 900px) {
   .ou-home { flex-direction: column; }
-  .ou-sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .ou-logo { padding: 16px; }
-  .ou-logo-otaku { font-size: 32px; }
-  .ou-logo-under { font-size: 16px; }
-  .ou-nav { flex-direction: row; flex-wrap: wrap; gap: 2px; padding: 0 12px 12px; width: 100%; }
-  .ou-nav-link { padding: 8px 12px; font-size: 13px; }
+  /* La sidebar devient une barre fine, collée en haut : logo sur une ligne + liens à droite. */
+  .ou-sidebar {
+    position: sticky; top: 0; z-index: 40; width: 100%; height: auto; min-height: 56px;
+    flex-direction: row; align-items: center; gap: 8px; padding: 0 6px 0 14px;
+    background: rgba(7, 8, 13, 0.96); border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: visible;
+  }
+  .ou-logo { padding: 6px 0; flex-shrink: 0; }
+  .ou-logo-text { flex-direction: row; align-items: baseline; transform: rotate(-3deg); }
+  .ou-logo-otaku { font-size: 24px; letter-spacing: 0.5px; text-shadow: 2px 2px 0 #000; }
+  .ou-logo-under { font-size: 24px; line-height: 0.95; margin-left: 0; border-bottom-width: 2px; padding-bottom: 0; }
+  .ou-logo-kanji { display: none; }
+  .ou-nav { flex-direction: row; gap: 2px; padding: 0; margin-left: auto; }
+  .ou-nav-link { gap: 6px; padding: 8px 10px; font-size: 13px; }
+  .ou-nav-link--active::before { inset: 4px 0; }
   .ou-nav-link--soon { display: none; }
   .ou-sidebar-art { display: none; }
   .ou-main { padding: 0 16px 32px; }
   .ou-topbar { margin-right: -16px; }
+  .ou-user { padding: 6px 12px 6px 8px; gap: 8px; }
+  .ou-user-avatar { width: 26px; height: 26px; font-size: 13px; }
+  .ou-user-name { font-size: 13px; }
+  .ou-topbar-torii svg { width: 22px; height: 22px; }
   .ou-side-kanji { display: none; }
   .ou-hero-eyebrow, .ou-hero-sub { margin-left: 0; }
+}
+
+@media (max-width: 600px) {
+  /* Téléphone : liens en icônes seules (le libellé reste lu par les lecteurs d'écran). */
+  .ou-nav-link { padding: 11px; }
+  .ou-nav-link > span:not(.ou-nav-icon) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
 }
 
 @media (max-width: 680px) {

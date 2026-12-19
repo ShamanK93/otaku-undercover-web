@@ -1,6 +1,6 @@
-# Otaku Undercover — Web (mode en ligne)
+# OTAKUGVME — Web (mode en ligne)
 
-Version web du jeu **Otaku Undercover**. On ne joue plus en se passant un seul écran : chaque
+Version web du jeu **OTAKUGVME**. On ne joue plus en se passant un seul écran : chaque
 joueur crée ou rejoint un **salon** depuis son propre téléphone/ordinateur, via un **code à 5
 caractères** ou un **lien d'invitation**, exactement comme sur des sites type AniGuessr/Skribbl.
 
