@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AnimeCheckboxRow from '../components/AnimeCheckboxRow';
 import { getAnimeImage } from '../utils/wordImages';
-import PrimaryButton from '../components/PrimaryButton';
+import SelectionActions from '../components/SelectionActions';
 import { ANIME_LIST } from '../data/animeDatabase';
 import { countMatchingPairs } from '../utils/gameLogic';
 
@@ -69,7 +69,7 @@ export default function AnimeSelectionScreen({
   }
 
   return (
-    <div className="screen">
+    <div className="screen anime-select-screen">
       <button type="button" className="back-link" onClick={onBack}>← Retour</button>
 
       <p className="filter-eyebrow">{availableCount} paire{availableCount > 1 ? 's' : ''} disponible{availableCount > 1 ? 's' : ''}</p>
@@ -91,7 +91,7 @@ export default function AnimeSelectionScreen({
             {allSelected ? 'Tout désélectionner' : 'Tout sélectionner'}
           </button>
         </div>
-        <div className="anime-grid" style={{ flex: 'none', maxHeight: 380 }}>
+        <div className="anime-grid anime-grid--scroll" style={{ flex: 'none' }}>
           {filteredAnime.map((anime) => (
             <AnimeCheckboxRow
               key={anime.id}
@@ -106,7 +106,7 @@ export default function AnimeSelectionScreen({
         <div className="filter-section-head" style={{ marginTop: 18 }}>
           <span className="filter-section-title">Types</span>
         </div>
-        <div className="anime-grid" style={{ flex: 'none' }}>
+        <div className="anime-grid anime-grid--compact" style={{ flex: 'none' }}>
           {TYPE_OPTIONS.map((t) => (
             <AnimeCheckboxRow
               key={t.id}
@@ -120,7 +120,7 @@ export default function AnimeSelectionScreen({
         <div className="filter-section-head" style={{ marginTop: 18 }}>
           <span className="filter-section-title">Difficultés</span>
         </div>
-        <div className="anime-grid" style={{ flex: 'none' }}>
+        <div className="anime-grid anime-grid--compact" style={{ flex: 'none' }}>
           {DIFFICULTY_OPTIONS.map((d) => (
             <AnimeCheckboxRow
               key={d.id}
@@ -132,12 +132,7 @@ export default function AnimeSelectionScreen({
         </div>
       </div>
 
-      <PrimaryButton
-        title="Valider la sélection"
-        disabled={selectedIds.length === 0}
-        onClick={onNext}
-        style={{ marginTop: 16 }}
-      />
+      <SelectionActions count={selectedIds.length} disabled={selectedIds.length === 0} onClick={onNext} />
     </div>
   );
 }

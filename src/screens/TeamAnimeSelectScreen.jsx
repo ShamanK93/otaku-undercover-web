@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AnimeCheckboxRow from '../components/AnimeCheckboxRow';
 import { getAnimeImage } from '../utils/wordImages';
-import PrimaryButton from '../components/PrimaryButton';
+import SelectionActions from '../components/SelectionActions';
 import { CHARACTER_DATABASE } from '../data/characterDatabase';
 
 export default function TeamAnimeSelectScreen({ selectedIds, setSelectedIds, onBack, onNext }) {
@@ -28,7 +28,7 @@ export default function TeamAnimeSelectScreen({ selectedIds, setSelectedIds, onB
   }
 
   return (
-    <div className="screen">
+    <div className="screen anime-select-screen">
       <button type="button" className="back-link" onClick={onBack}>← Retour</button>
 
       <p className="filter-eyebrow">{totalCharacters} personnage{totalCharacters > 1 ? 's' : ''} dans le pool</p>
@@ -50,7 +50,7 @@ export default function TeamAnimeSelectScreen({ selectedIds, setSelectedIds, onB
         </button>
       </div>
 
-      <div className="anime-grid" style={{ marginBottom: 16 }}>
+      <div className="anime-grid">
         {filtered.map((anime) => (
           <AnimeCheckboxRow
             key={anime.id}
@@ -62,7 +62,7 @@ export default function TeamAnimeSelectScreen({ selectedIds, setSelectedIds, onB
         ))}
       </div>
 
-      <PrimaryButton title="Valider la sélection" disabled={selectedIds.length === 0} onClick={onNext} />
+      <SelectionActions count={selectedIds.length} disabled={selectedIds.length === 0} onClick={onNext} />
     </div>
   );
 }
