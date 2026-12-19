@@ -10,10 +10,35 @@
         ".validate": "newData.isNumber() && $code.matches(/^[A-HJ-NP-Z2-9]{5}$/)"
       }
     },
+    "lobbies": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && (root.child('rooms').child($code).child('hostId').val() === auth.uid || (!newData.exists() && !root.child('rooms').child($code).exists()))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['gameType', 'host', 'players', 'phase', 'updatedAt'])",
+        "gameType": {
+          ".validate": "newData.isString() && newData.val().matches(/^(undercover|rule|team|drawing)$/)"
+        },
+        "host": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "players": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "phase": {
+          ".validate": "newData.val() === 'lobby' || newData.val() === 'playing'"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "rooms": {
       "$code": {
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/)",
-        ".read": "auth != null && data.child('players').child(auth.uid).exists()",
+        ".read": "auth != null && (data.child('players').child(auth.uid).exists() || data.child('waiting').child(auth.uid).exists())",
         ".write": "auth != null && ((!data.exists() && newData.child('hostId').val() === auth.uid && newData.child('players').child(auth.uid).exists() && newData.child('createdAt').exists()) || (data.exists() && !newData.exists() && (data.child('hostId').val() === auth.uid || !data.child('players').exists() || !data.child('createdAt').exists() || data.child('createdAt').val() <= now - 43200000)))",
 
         "hostId": {
@@ -28,7 +53,7 @@
 
         "players": {
           "$pid": {
-            ".write": "auth != null && auth.uid === $pid && (data.exists() || root.child('rooms').child($code).child('phase').val() === 'lobby')",
+            ".write": "auth != null && ((auth.uid === $pid && (data.exists() || root.child('rooms').child($code).child('phase').val() === 'lobby')) || (root.child('rooms').child($code).child('hostId').val() === auth.uid && root.child('rooms').child($code).child('waiting').child($pid).exists() && newData.child('name').val() === root.child('rooms').child($code).child('waiting').child($pid).child('name').val()))",
             ".validate": "newData.hasChildren(['name'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
@@ -40,6 +65,25 @@
               ".validate": false
             }
           }
+        },
+        "waiting": {
+          "$pid": {
+            ".write": "auth != null && root.child('rooms').child($code).child('phase').exists() && (auth.uid === $pid || root.child('rooms').child($code).child('hostId').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['name', 'joinedAt'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "public": {
+          ".write": "auth != null && root.child('rooms').child($code).child('hostId').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
         },
 
         "phase": {

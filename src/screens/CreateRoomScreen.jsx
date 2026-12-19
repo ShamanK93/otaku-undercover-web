@@ -4,11 +4,12 @@ import { IconPlus } from '../components/OuShell';
 
 export default function CreateRoomScreen({ chapter, defaultName, onBack, onCreate, creating, error }) {
   const [name, setName] = useState(defaultName || '');
+  const [isPublic, setIsPublic] = useState(true);
   const disabled = name.trim().length === 0 || creating;
 
   function submit(e) {
     e.preventDefault();
-    if (!disabled) onCreate(name.trim());
+    if (!disabled) onCreate(name.trim(), isPublic);
   }
 
   return (
@@ -22,6 +23,16 @@ export default function CreateRoomScreen({ chapter, defaultName, onBack, onCreat
       <form className="ou-form" onSubmit={submit}>
         <CodenameField value={name} onChange={setName} autoFocus />
         <AgentCard name={name} role="Hôte" extra="Rôle : hôte de la partie" />
+
+        <label className="ou-public-toggle">
+          <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+          <span>
+            <b>Salon public</b>
+            {isPublic
+              ? "Visible dans la liste des salons : n'importe qui peut te rejoindre, même en pleine partie."
+              : 'Privé : seuls ceux qui ont le code ou le lien peuvent entrer.'}
+          </span>
+        </label>
 
         {error && <p className="ou-form-error">{error}</p>}
 

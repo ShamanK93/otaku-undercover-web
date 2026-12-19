@@ -1,4 +1,4 @@
-import { ref, set, update, get, push, remove, onValue, off, serverTimestamp, query, orderByValue, limitToFirst } from 'firebase/database';
+import { ref, set, update, get, push, remove, onValue, off, onDisconnect, serverTimestamp, query, orderByValue, limitToFirst } from 'firebase/database';
 import { db, getCurrentUid } from '../firebase';
 import { assignRoles, shuffle, checkWinCondition } from './gameLogic';
 import { buildDrawGame, tallyVotes, voteOutcome, afterVote, fresqueTurn } from './drawGame';
@@ -37,7 +37,8 @@ export function getInviteLink(code) {
 
 // ---------- Création / connexion au salon ----------
 
-export async function createRoom(hostName, gameType = 'undercover') {
+// isPublic : le salon apparaît dans la liste des salons publics (écran Rejoindre).
+export async function createRoom(hostName, gameType = 'undercover', isPublic = false) {
   const playerId = getPlayerId();
   saveName(hostName);
 
@@ -54,6 +55,7 @@ export async function createRoom(hostName, gameType = 'undercover') {
     hostId: playerId,
     phase: 'lobby',
     gameType,
+    public: Boolean(isPublic),
     createdAt: serverTimestamp(),
     players: {
       [playerId]: { name: hostName.trim(), joinedAt: serverTimestamp() },
@@ -99,19 +101,88 @@ export async function joinRoom(code, name) {
   if (!snap.exists()) {
     throw new Error("Ce salon n'existe pas. Vérifie le code.");
   }
-  if (snap.val() !== 'lobby') {
-    throw new Error('Cette partie a déjà commencé.');
-  }
 
   const playerId = getPlayerId();
   saveName(name);
+  const entry = { name: name.trim(), joinedAt: serverTimestamp() };
 
-  await update(ref(db, `rooms/${normalized}/players/${playerId}`), {
-    name: name.trim(),
-    joinedAt: serverTimestamp(),
-  });
-
+  // Partie en cours : on passe en salle d'attente, et on entrera dans la
+  // prochaine manche. Idem si l'hôte lance la partie pendant qu'on rejoint
+  // (les règles refusent alors l'écriture dans players).
+  if (snap.val() === 'lobby') {
+    try {
+      await update(ref(db, `rooms/${normalized}/players/${playerId}`), entry);
+      return { code: normalized, playerId };
+    } catch (e) {
+      // la partie vient de commencer
+    }
+  }
+  await set(ref(db, `rooms/${normalized}/waiting/${playerId}`), entry);
   return { code: normalized, playerId };
+}
+
+// Joueurs en salle d'attente (arrivés pendant une partie) : ils entrent dans
+// la prochaine manche. Renvoie le salon avec ces joueurs ajoutés, et les
+// écritures à joindre à la mise à jour de l'hôte qui lance la manche.
+function admitWaiting(room) {
+  const players = { ...(room.players || {}) };
+  const updates = {};
+  Object.entries(room.waiting || {}).forEach(([id, p]) => {
+    players[id] = { name: p.name, joinedAt: p.joinedAt };
+    updates[`players/${id}`] = players[id];
+    updates[`waiting/${id}`] = null;
+  });
+  return { room: { ...room, players, waiting: null }, updates };
+}
+
+// Un joueur en salle d'attente entre lui-même dans le salon dès qu'il
+// repasse en lobby.
+export async function admitSelf(code, playerId, entry) {
+  await update(ref(db, `rooms/${code}`), {
+    [`players/${playerId}`]: { name: entry.name, joinedAt: entry.joinedAt },
+    [`waiting/${playerId}`]: null,
+  });
+}
+
+// ---------- Salons publics ----------
+// Annuaire lisible par tous : juste le mode, le pseudo de l'hôte, le nombre
+// de joueurs et l'état (lobby / partie en cours). Tenu à jour par l'hôte, et
+// retiré automatiquement s'il perd la connexion.
+
+export async function setRoomPublic(code, isPublic) {
+  await set(ref(db, `rooms/${code}/public`), Boolean(isPublic));
+}
+
+export async function publishLobby(code, entry) {
+  const lobbyRef = ref(db, `lobbies/${code}`);
+  await onDisconnect(lobbyRef).remove();
+  await set(lobbyRef, { ...entry, updatedAt: serverTimestamp() });
+}
+
+export async function unpublishLobby(code) {
+  const lobbyRef = ref(db, `lobbies/${code}`);
+  await onDisconnect(lobbyRef).cancel();
+  await remove(lobbyRef);
+}
+
+export function subscribeLobbies(callback) {
+  const lobbiesRef = ref(db, 'lobbies');
+  const handler = (snap) => {
+    const limit = Date.now() - ROOM_MAX_AGE_MS;
+    const list = Object.entries(snap.val() || {})
+      .map(([code, lobby]) => ({ code, ...lobby }))
+      .filter((lobby) => lobby.updatedAt > limit);
+    callback(list);
+  };
+  onValue(lobbiesRef, handler, () => callback([]));
+  return () => off(lobbiesRef, 'value', handler);
+}
+
+export function subscribeConnected(callback) {
+  const connectedRef = ref(db, '.info/connected');
+  const handler = (snap) => callback(snap.val() === true);
+  onValue(connectedRef, handler);
+  return () => off(connectedRef, 'value', handler);
 }
 
 export function subscribeRoom(code, callback) {
@@ -128,17 +199,25 @@ export function subscribeRoom(code, callback) {
 // AVANT de partir : une fois sorti, on ne peut plus lire le salon.
 export async function leaveRoom(code, playerId) {
   let alone = false;
+  let waiting = false;
+  let host = false;
   try {
-    const players = await get(ref(db, `rooms/${code}/players`));
-    alone = Object.keys(players.val() || {}).every((id) => id === playerId);
+    const snap = await get(ref(db, `rooms/${code}`));
+    const room = snap.val() || {};
+    waiting = Boolean((room.waiting || {})[playerId]) && !(room.players || {})[playerId];
+    alone = !waiting && Object.keys(room.players || {}).every((id) => id === playerId);
+    host = room.hostId === playerId;
   } catch (e) {
     // plus membre ou salon déjà supprimé
   }
-  await set(ref(db, `rooms/${code}/players/${playerId}`), null);
+  // L'hôte qui part retire son salon de la liste publique.
+  if (host) await unpublishLobby(code).catch(() => {});
+  await set(ref(db, `rooms/${code}/${waiting ? 'waiting' : 'players'}/${playerId}`), null);
   if (!alone) return;
   try {
     await remove(ref(db, `rooms/${code}`));
     await remove(ref(db, `roomAges/${code}`));
+    await remove(ref(db, `lobbies/${code}`));
   } catch (e) {
     // quelqu'un vient d'entrer : le salon reste
   }
@@ -159,6 +238,7 @@ export async function cleanupOldRooms() {
     try {
       await remove(ref(db, `rooms/${code}`));
       await remove(ref(db, `roomAges/${code}`));
+      await remove(ref(db, `lobbies/${code}`));
     } catch (e) {
       // déjà supprimé, ou pas encore assez vieux côté serveur
     }
@@ -198,7 +278,8 @@ export async function setSettings(code, settings) {
 
 // ---------- Déroulé de partie ----------
 
-export async function startGame(code, room, animeList) {
+export async function startGame(code, currentRoom, animeList) {
+  const { room, updates: admitted } = admitWaiting(currentRoom);
   const playerIds = Object.keys(room.players || {});
   const selectedAnimeIds = Object.keys(room.selectedAnimeIds || {});
   const selectedTypes = Object.keys(room.selectedTypes || {});
@@ -223,6 +304,7 @@ export async function startGame(code, room, animeList) {
   });
 
   await update(ref(db, `rooms/${code}`), {
+    ...admitted,
     phase: 'reveal',
     game: { ...newGame, alive, ready, clues: {}, clueIndex: 0, clueDeadline: null, votes: {}, eliminatedId: null, winner: null },
   });
@@ -388,9 +470,11 @@ function actionDeadline(room) {
 
 // Réservé à l'hôte : lance la partie, chaque joueur va devoir écrire sa
 // règle secrète.
-export async function startRuleGame(code, room) {
+export async function startRuleGame(code, currentRoom) {
+  const { room, updates: admitted } = admitWaiting(currentRoom);
   const playerIds = Object.keys(room.players || {});
   await update(ref(db, `rooms/${code}`), {
+    ...admitted,
     phase: 'ruleSetup',
     settings: { actionSeconds: (room.settings && room.settings.actionSeconds) || 30 },
     rule: {
@@ -641,7 +725,8 @@ function buildTeamPool(characterDb, selectedAnimeIds) {
 }
 
 // Réservé à l'hôte : lance la partie (2 joueurs ou plus).
-export async function startTeamGame(code, room, characterDb) {
+export async function startTeamGame(code, currentRoom, characterDb) {
+  const { room, updates: admitted } = admitWaiting(currentRoom);
   const playerIds = Object.keys(room.players || {});
   const selectedAnimeIds = Object.keys(room.selectedAnimeIds || {});
   const pool = buildTeamPool(characterDb, selectedAnimeIds);
@@ -654,6 +739,7 @@ export async function startTeamGame(code, room, characterDb) {
   });
 
   await update(ref(db, `rooms/${code}`), {
+    ...admitted,
     phase: 'teamPlay',
     team: {
       budgets,
@@ -962,7 +1048,8 @@ function drawFilters(room) {
 }
 
 // Réservé à l'hôte : distribution des rôles et des mots.
-export async function startDrawGame(code, room, animeList) {
+export async function startDrawGame(code, currentRoom, animeList) {
+  const { room, updates: admitted } = admitWaiting(currentRoom);
   const { numUndercover, numMrWhite } = room.settings;
   const game = buildDrawGame({
     animeList,
@@ -971,7 +1058,7 @@ export async function startDrawGame(code, room, animeList) {
     numUndercover,
     numMrWhite,
   });
-  await update(ref(db, `rooms/${code}`), { phase: 'drawReveal', game });
+  await update(ref(db, `rooms/${code}`), { ...admitted, phase: 'drawReveal', game });
 }
 
 // Lancé automatiquement par l'hôte quand tout le monde a vu son mot.

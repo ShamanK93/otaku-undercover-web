@@ -24,6 +24,7 @@ import DrawPlayScreen from './screens/DrawPlayScreen';
 import DrawVoteScreen from './screens/DrawVoteScreen';
 import DrawResultScreen from './screens/DrawResultScreen';
 import DrawGameOverScreen from './screens/DrawGameOverScreen';
+import WaitingScreen from './screens/WaitingScreen';
 import AdSlot from './components/AdSlot';
 import OuShell from './components/OuShell';
 import { getChapter } from './data/chapters';
@@ -39,6 +40,11 @@ import {
   joinRoom,
   subscribeRoom,
   leaveRoom,
+  admitSelf,
+  setRoomPublic,
+  publishLobby,
+  unpublishLobby,
+  subscribeConnected,
   setSelectedAnime,
   setSelectedTypes,
   setSelectedDifficulties,
@@ -142,11 +148,11 @@ export default function App() {
     };
   }, []);
 
-  async function handleCreate(name) {
+  async function handleCreate(name, isPublic) {
     setBusy(true);
     setError(null);
     try {
-      const { code: newCode } = await createRoom(name, pendingGameType);
+      const { code: newCode } = await createRoom(name, pendingGameType, isPublic);
       connectToRoom(newCode);
     } catch (e) {
       setError(e.message || 'Impossible de créer le salon.');
@@ -247,6 +253,9 @@ export default function App() {
 
   const isHost = room && room.hostId === playerId;
   const roomChapter = room ? getChapter(room.gameType || 'undercover') : null;
+  // Arrivé pendant une partie : en salle d'attente jusqu'à la prochaine manche.
+  const waitingEntry = room && !(room.players || {})[playerId] ? (room.waiting || {})[playerId] : null;
+  const waitingCount = room ? Object.keys(room.waiting || {}).length : 0;
 
   // Dans un salon, « Accueil » dans la sidebar fait quitter la partie : on demande confirmation.
   function confirmLeave() {
@@ -301,6 +310,32 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [room, isHost, code]);
 
+  // Le salon repasse en attente : le joueur en salle d'attente y entre.
+  useEffect(() => {
+    if (!room || room.phase !== 'lobby' || !waitingEntry) return;
+    admitSelf(code, playerId, waitingEntry).catch(() => {});
+  }, [room, waitingEntry, code, playerId]);
+
+  // Hôte d'un salon public : tient à jour sa fiche dans la liste des salons
+  // publics (réécrite à chaque reconnexion, car Firebase l'efface quand
+  // l'hôte perd la connexion).
+  const [online, setOnline] = useState(true);
+  useEffect(() => (firebaseReady ? subscribeConnected(setOnline) : undefined), []);
+  const hostName = room && room.players && room.players[room.hostId] ? room.players[room.hostId].name : '';
+  const listing = isHost && room && room.public && hostName
+    ? JSON.stringify({
+      gameType: room.gameType || 'undercover',
+      host: hostName,
+      players: Object.keys(room.players || {}).length + waitingCount,
+      phase: room.phase === 'lobby' ? 'lobby' : 'playing',
+    })
+    : null;
+  useEffect(() => {
+    if (!code || !isHost || !online) return;
+    if (listing) publishLobby(code, JSON.parse(listing)).catch(() => {});
+    else unpublishLobby(code).catch(() => {});
+  }, [code, isHost, listing, online]);
+
   return (
     <div className="page-shell page-shell--home">
       <div className="page-row">
@@ -348,6 +383,19 @@ export default function App() {
                     Dossier {roomChapter ? `N° ${roomChapter.number}` : 'privé'} · <b>Confidentiel</b>
                   </span>
                   {roomChapter && <span className="ou-game-mission">{roomChapter.title}</span>}
+                  {waitingCount > 0 && !waitingEntry && (
+                    <span className="ou-game-waiting">+{waitingCount} pour la prochaine partie</span>
+                  )}
+                  {isHost && (
+                    <button
+                      type="button"
+                      className={`ou-game-visibility${room.public ? ' ou-game-visibility--public' : ''}`}
+                      title={room.public ? 'Visible dans la liste des salons publics' : 'Accessible seulement avec le code'}
+                      onClick={() => setRoomPublic(code, !room.public)}
+                    >
+                      {room.public ? 'Public' : 'Privé'}
+                    </button>
+                  )}
                   <span className="ou-dossier-kanji" aria-hidden="true">機密</span>
                 </header>
             {!room && (
@@ -355,7 +403,10 @@ export default function App() {
                 <p style={{ textAlign: 'center', color: 'var(--color-muted)' }}>Connexion au salon...</p>
               </div>
             )}
-            {room && (room.gameType === 'rule' ? (
+            {room && waitingEntry && (
+              <WaitingScreen code={code} room={room} playerId={playerId} onLeave={handleLeave} />
+            )}
+            {room && !waitingEntry && (room.gameType === 'rule' ? (
               <>
                 {room.phase === 'lobby' && (
                   <RuleLobbyScreen

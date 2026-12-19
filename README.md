@@ -41,11 +41,13 @@ Le mode test de Firebase laisse n'importe qui lire, modifier ou effacer la base 
 une identité Firebase invisible, sans compte ni e-mail) :
 
 - il faut passer par le site (être connecté anonymement) pour lire ou écrire ;
-- impossible de lister les salons ; sans en être membre, on ne voit d'un salon que sa
-  phase (pour pouvoir le rejoindre), pas les joueurs ni la partie ;
+- seuls les salons **publics** sont listés (index `lobbies`, tenu par l'hôte : mode, pseudo de
+  l'hôte, nombre de joueurs, en attente / en partie) ; sans en être membre, on ne voit d'un
+  salon que sa phase (pour pouvoir le rejoindre), pas les joueurs ni la partie ;
 - seuls les membres d'un salon peuvent lire et modifier sa partie ;
 - chaque joueur ne peut créer ou modifier que sa propre fiche (pseudo de 24 caractères max) ;
-- on ne peut rejoindre un salon que pendant qu'il est en attente (lobby) ;
+- on entre directement dans un salon en attente (lobby) ; pendant une partie, on passe en
+  salle d'attente (`waiting`, lecture seule) et l'hôte nous fait entrer à la manche suivante ;
 - un salon ne peut être créé que par son hôte, et seul l'hôte peut le supprimer ;
 - toute donnée qui ne fait pas partie de la structure du jeu est refusée.
 

@@ -933,6 +933,64 @@ a.ou-nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
 
 .ou-dossier-body .ou-btn--wide { min-height: 54px; font-size: 14px; letter-spacing: 1.2px; }
 
+/* --- Rejoindre : onglets « Salons publics » / « Avec un code » --- */
+.ou-join-tabs { display: flex; gap: 6px; margin-bottom: 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.ou-join-tab {
+  position: relative; padding: 10px 14px 12px; border: none; background: none; cursor: pointer;
+  font: 800 12px/1 var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; color: #9C9FAB;
+}
+.ou-join-tab:hover { color: #fff; }
+.ou-join-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ou-join-tab--active { color: #fff; }
+.ou-join-tab--active::after {
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: -2px; height: 4px; background: var(--ou-red);
+  clip-path: polygon(0 40%, 30% 0, 100% 20%, 97% 100%, 20% 80%);
+}
+
+/* --- Liste des salons publics --- */
+.ou-lobbies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+.ou-lobby {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 4px;
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.1); border-left: 3px solid var(--ou-red);
+}
+.ou-lobby-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.ou-lobby-mode { font: 700 10px/1.2 var(--font-body); letter-spacing: 2px; text-transform: uppercase; color: var(--ou-red); }
+.ou-lobby-host { font-weight: 800; font-size: 16px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ou-lobby-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; color: #9C9FAB; }
+.ou-lobby-status { padding: 2px 7px; border-radius: 3px; border: 1px solid #343846; font-weight: 700; font-size: 11px; color: #C9CBD3; }
+.ou-lobby-status--open { border-color: rgba(76, 217, 123, 0.6); color: #7BE39D; }
+.ou-lobby-join { flex: 0 0 auto; min-width: 104px; }
+.ou-lobby-join:disabled { opacity: 0.45; cursor: not-allowed; transform: none; filter: none; }
+.ou-lobby-hint { margin: 0; font-size: 13px; color: #9C9FAB; }
+.ou-lobby-empty {
+  margin: 0; padding: 18px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 4px;
+  font-size: 14px; line-height: 1.55; color: #C9CBD3; text-align: center;
+}
+
+/* --- Créer : salon public ou privé --- */
+.ou-public-toggle { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 13px; line-height: 1.5; color: #C9CBD3; }
+.ou-public-toggle input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ou-red); cursor: pointer; }
+.ou-public-toggle b { display: block; color: #fff; font-size: 14px; }
+
+/* --- En-tête du salon : visibilité et joueurs en attente --- */
+.ou-game-waiting { font-size: 12px; font-weight: 700; color: #9C9FAB; white-space: nowrap; }
+.ou-game-visibility {
+  margin-left: auto; flex: 0 0 auto; padding: 5px 10px; cursor: pointer; border-radius: 3px;
+  border: 1.5px solid #343846; background: rgba(255, 255, 255, 0.04); color: #C9CBD3;
+  font: 800 11px/1 var(--font-body); letter-spacing: 1px; text-transform: uppercase;
+}
+.ou-game-visibility::before { content: '🔒 '; }
+.ou-game-visibility--public { border-color: rgba(76, 217, 123, 0.6); color: #7BE39D; }
+.ou-game-visibility--public::before { content: '🌐 '; }
+.ou-game-visibility + .ou-dossier-kanji { margin-left: 0; }
+
+@media (max-width: 480px) {
+  .ou-lobby { flex-wrap: wrap; }
+  .ou-lobby-join { width: 100%; }
+  .ou-game-waiting { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ou-dossier-print, .ou-dossier { animation: none; }
   .ou-agent-stamp { transition: none; }
